@@ -24,6 +24,13 @@ export const themes = {
   gold: ['金色烟花', '烟火长久'],
 }
 export const personalDays = ['met', 'anniversary', 'her', 'me']
+export const keepsake = {
+  nickname: '鑫鑫',
+  met: '01-31',
+  anniversary: '03-13',
+  her: '06-06',
+  me: '07-11',
+}
 export function displayDay(md) {
   const [month, day] = md.split('-').map(Number)
   return `${month} 月 ${day} 日`
@@ -87,15 +94,6 @@ export function validDay(value) {
   return day > 0 && day <= [0,31,29,31,30,31,30,31,31,30,31,30,31][month]
 }
 
-export function fragment(hash = location.hash) {
-  const params = new URLSearchParams(hash.slice(1))
-  const theme = params.get('theme')
-  return {
-    preview: Object.hasOwn(themes, theme) ? theme : '',
-    name: cleanText(params.get('to')),
-    ...Object.fromEntries(personalDays.map(key => {
-      const value = params.get(key === 'anniversary' ? 'ann' : key)
-      return [key, validDay(value) ? value : '']
-    })),
-  }
+export function fragment() {
+  return {preview: ''}
 }

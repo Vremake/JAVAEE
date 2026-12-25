@@ -1,11 +1,12 @@
 import './style.css'
 import './season.css'
-import {beijing, sceneFor, fragment, cleanText, validDay, personalDays} from './season.js'
+import {beijing, sceneFor, keepsake} from './season.js'
 import {celebrate, stopEffects, ambient, stopAmbient} from './effects.js'
 import {mountPicker} from './time.js'
 import {emptyBook, load, save, today, ticket, uid, backup, restore} from './store.js'
 import {attachments, draw, prepare, record, release, replay} from './media.js'
-import {home, icon, timeline, ticketView, letter, composeGift, dateField, editor, noteBody, settings, installation, chooseScenes, personalize, occasion} from './views.js'
+import {home, icon, timeline, ticketView, letter, composeGift, dateField, editor, noteBody, settings, installation, chooseScenes, occasion} from './views.js'
+import {pickQuote} from './quotes.js'
 
 const $ = selector => document.querySelector(selector)
 const app = $('#app')
@@ -16,16 +17,13 @@ let tab = 'wish'
 let replayGift = false
 let restored = false
 let cached = false
-let link = fragment()
-let preview = link.preview
+let preview = ''
 let cover
+let promptQuote = pickQuote()
 let readTiming = () => ({date:'', start:'', end:'', rawDate:'', rawStart:'', rawEnd:'', overnight:false, reversed:false, needsDate:false, needsTime:false})
 
 function personal() {
-  return {
-    nickname: link.name || cleanText(book.nickname),
-    ...Object.fromEntries(personalDays.map(key => [key, link[key] || book[key] || ''])),
-  }
+  return keepsake
 }
 
 function replayOpening() {
@@ -80,7 +78,7 @@ function render() {
   cover = sceneFor(prefs, null, preview)
   document.documentElement.dataset.theme = cover.theme
   document.documentElement.dataset.light = cover.light
-  app.innerHTML = home(replayGift ? {...book, opened: false} : book, tab, cover)
+  app.innerHTML = home(replayGift ? {...book, opened: false} : book, tab, cover, promptQuote)
   if (tab === 'time' && filters.length) {
     app.querySelectorAll('.filters input, .filters select').forEach((el, i) => el.value = filters[i])
     filter()
@@ -300,25 +298,6 @@ const actions = {
       toast('已减少动态效果，显示静态封面')
     }
   },
-  personalize: () => modal('称呼与特别的日子', personalize(personal())),
-  clearDate(button) {
-    button.parentElement.querySelectorAll('select').forEach(el => el.value = '')
-  },
-  async savePersonal() {
-    const dates = {}
-    for (const key of personalDays) {
-      const month = $(`#${key}Month`).value, day = $(`#${key}Day`).value
-      const value = month || day ? `${month}-${day}` : ''
-      if (value && !validDay(value)) throw Error('请选择有效的月和日，或点清空。')
-      dates[key] = value
-    }
-    await persist({nickname:cleanText($('#nickname').value), ...dates})
-    link = {}
-    preview = ''
-    // Drop obsolete prefill after returning from the dialog's history entry.
-    window.addEventListener('popstate', () => history.replaceState(null, '', location.pathname), {once:true})
-    replayOpening()
-  },
   compose: () => modal('准备一封信', composeGift(book.gift)),
   async prepareGift() {
     const message = $('#message').value.trim()
@@ -330,7 +309,7 @@ const actions = {
   },
   async letter() {
     replayGift = false
-    modal(book.gift ? '给你的一封信' : '给你的一封信 · 示例', letter(book,personal(),cover), 'envelope')
+    modal(book.gift ? '给你的一封信' : '给你的一封信 · 示例', letter(book), 'envelope')
     if (!book.opened) book = await save({...book, opened: true})
   },
   async receive() {
@@ -541,12 +520,6 @@ document.addEventListener('visibilitychange', () => {
     if (tab === 'wish' && cover) ambient(cover, app.querySelector('.hero'))
   }
 })
-window.addEventListener('hashchange', () => {
-  if (!book || sheet.open) return
-  link = fragment()
-  preview = link.preview
-  replayOpening()
-})
 setInterval(refreshClock,60000)
 window.addEventListener('pagehide', () => stopMic?.())
 
@@ -557,7 +530,6 @@ try {
 } catch {
   book = emptyBook()
 }
-replayGift = !!(link.name || preview || personalDays.some(key => link[key]))
 render()
 if (!restored) toast('本机存储不可用，暂时不能保存。')
 performance.mark('yantu-ready')

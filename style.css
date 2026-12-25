@@ -143,16 +143,32 @@ dialog::backdrop{background:#132e3f60;backdrop-filter:blur(4px)}
 .body{padding:0 24px 24px}
 .body p:not(.hint){margin:14px 0}
 .letter{
+  --rule:38px;
   border-block:1px solid #eae2ce;
-  background:repeating-linear-gradient(transparent 0 37px,#ede5d6 37px 38px);
-  font:1.4rem/38px Ink,serif;animation:slide .38s ease-out
+  background:repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px),#ede5d6 calc(var(--rule) - 1px) var(--rule));
+  font:1.28rem/var(--rule) Ink,"Kaiti SC",KaiTi,serif;
+  display:flow-root
 }
-.letter{display:flow-root}
-.letter .personal{font-family:"Kaiti SC",KaiTi,serif;font-size:1.15rem}
+.letter.unfold{transform-origin:50% 0;animation:unfold .72s cubic-bezier(.2,.8,.2,1) both}
+.letter .personal{font-family:Ink,"Kaiti SC",KaiTi,serif;font-size:1.15rem}
 .letter .postage{float:right;width:68px;height:68px;margin:8px;transform:rotate(7deg)}
-.body .letter p:not(.hint){margin:0 0 38px}
-.body .letter p:first-of-type{margin:0}
-.body .letter p:last-child{margin-bottom:0}
+.letter .recipient,.letter .letter-quote,.letter .letter-quote blockquote,.letter .letter-quote .zh,.letter .letter-quote figcaption{
+  margin:0;line-height:var(--rule)
+}
+.letter .letter-quote{padding:0;margin:0;text-align:left}
+.letter .letter-quote blockquote{font:inherit;quotes:none}
+.letter .letter-quote .zh{font-size:.92em}
+.letter .letter-quote figcaption{font-size:.78em;color:var(--muted);letter-spacing:.04em}
+dialog.envelope{overflow:auto}
+.body .letter p:not(.hint){margin:0}
+.prompt-quote{margin:0 0 10px;max-width:92%;text-align:left}
+.prompt-quote blockquote{font:1.05rem/1.45 Ink,"Kaiti SC",KaiTi,serif;letter-spacing:.01em}
+.prompt-quote .zh{margin:6px 0 0;font:1rem/1.55 Ink,"Kaiti SC",KaiTi,serif;color:var(--ink)}
+.prompt-quote figcaption{margin-top:4px;font-size:.78rem;color:var(--muted)}
+dialog.envelope{
+  margin:auto;border-radius:24px;width:min(580px,calc(100% - 32px));
+  animation:rise .55s ease-out
+}
 input,textarea,select{width:100%;background:white;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
 input[type=checkbox]{width:22px;min-width:22px;accent-color:var(--blue)}
 input[type=date]{appearance:none;max-width:100%;width:100%;text-align:left}
@@ -282,10 +298,11 @@ audio,video,img{max-width:100%;max-height:48vh;border-radius:12px}
   nav .write{padding-bottom:9px}
   .write span{width:52px;height:52px}
   dialog{border-radius:24px 24px 0 0;width:100%;margin:auto auto 0;max-height:94dvh}
+  dialog.envelope{margin:auto;border-radius:24px;width:calc(100% - 24px);max-height:90dvh}
   .body{padding:0 20px calc(24px + var(--safe))}
   .sheet-head{padding:14px 20px 8px}
   .sticky{padding-bottom:calc(12px + var(--safe));margin-bottom:calc(-16px - var(--safe))}
-  .letter{font-size:1.22rem}
+  .letter{font-size:1.16rem;--rule:34px}
   #photo{margin:auto}
 }
 @media (max-width:370px){
@@ -297,7 +314,12 @@ audio,video,img{max-width:100%;max-height:48vh;border-radius:12px}
 }
 @keyframes light{0%,30%{opacity:0}100%{opacity:1}}
 @keyframes trace{from{stroke-dashoffset:1100}to{stroke-dashoffset:0}}
-@keyframes slide{from{transform:translateY(18px)}}
+@keyframes unfold{
+  0%{opacity:0;transform:perspective(900px) rotateX(-78deg) scaleY(.18);clip-path:inset(0 0 100% 0)}
+  55%{opacity:1;transform:perspective(900px) rotateX(-12deg) scaleY(.92);clip-path:inset(0 0 8% 0)}
+  100%{opacity:1;transform:none;clip-path:inset(0)}
+}
+@keyframes rise{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 @keyframes flip{from{transform:perspective(600px) rotateY(-85deg)}to{transform:none}}
 @keyframes press{0%,60%{opacity:0;transform:scale(1.8) rotate(-18deg)}100%{opacity:1;transform:scale(1) rotate(-9deg)}}
 .first .lit{animation:light .58s both;animation-delay:var(--delay,0s)}

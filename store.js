@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import {beijing, validDay} from './season.js'
+import {beijing, validDay, keepsake} from './season.js'
 
 export const uid = () => {
   if (crypto.randomUUID) return crypto.randomUUID()
@@ -29,10 +29,15 @@ function keepOneSample(book) {
 export function emptyBook() {
   return {
     revision: 0, opened: false, received: false, still: false, notes: [],
+    ...keepsake,
     tickets: [
       {...ticket('下雨天一起煮碗面', 'soup'), sample: true},
     ],
   }
+}
+
+function seal(book) {
+  return keepOneSample({...book, ...keepsake})
 }
 
 const day = v.pipe(v.string(), v.isoDate())
@@ -78,7 +83,7 @@ export function load() {
       db = request.result
       const query = db.transaction('books').objectStore('books').get('local')
       query.onerror = () => reject(query.error)
-      query.onsuccess = () => resolve(keepOneSample(query.result ?? emptyBook()))
+      query.onsuccess = () => resolve(seal(query.result ?? emptyBook()))
     }
   })
 }
@@ -99,7 +104,7 @@ export function save(next) {
       }
       store.put({...next, revision}, 'local')
     }
-    tx.oncomplete = () => resolve({...next, revision})
+    tx.oncomplete = () => resolve(seal({...next, revision}))
     tx.onabort = () => reject(Error('保存失败，请先复制文字，检查剩余空间。'))
   })
 }
@@ -143,5 +148,5 @@ export async function restore(file, password) {
   for (const file of allFiles(copy)) {
     file.data = new Blob([Uint8Array.from(atob(file.data), c => c.charCodeAt(0))], {type: file.type})
   }
-  return copy
+  return seal(copy)
 }

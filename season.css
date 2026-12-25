@@ -40,37 +40,24 @@
 .hero .lead p{color:var(--ink)}
 .vignette{position:absolute;top:-4%;right:0;width:17%;pointer-events:none}
 .lead .minor{color:var(--ink)}
-.scenes{
-  position:absolute;bottom:4%;left:5%;display:flex;align-items:center;padding:0 5px;
-  font-size:.86rem;border-radius:24px;background:#fffaf0ed;box-shadow:0 2px 6px #38291f26;
-  color:var(--ink);border:1px solid #fff9e4db
-}
-.scenes button{position:relative;z-index:1}
-.scenes svg{width:17px;height:17px}
-.scenes button+button::before{content:"";height:14px;border-left:1px solid var(--border);margin-right:5px}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
 .choices button{color:var(--ink);border:1px solid var(--border);border-radius:14px;background:linear-gradient(120deg,var(--paper),var(--wash));min-height:58px;font-size:.95rem;gap:6px}
 .choices .auto{grid-column:1/-1;background:var(--blue);color:white}
 .choices svg{width:18px;height:18px}
 .occasion{font-size:.85rem;color:var(--blue);background:var(--wash);display:flex;align-items:center;justify-content:center;border-radius:12px;gap:8px;margin:2px 0 12px;min-height:38px}
 .occasion svg{width:18px;height:18px}
-.annual{display:grid;grid-template-columns:5em 1fr 1fr auto;gap:6px;align-items:center;margin:10px 0}
-.annual select{padding:8px 3px}
-.annual button{padding:0}
-.annual span{font-size:.9rem}
-.recipient{font:600 .86em/1.4 "Kaiti SC",KaiTi,serif;color:var(--blue);overflow-wrap:anywhere}
+.recipient{font:600 .92em/var(--rule,38px) Ink,"Kaiti SC",KaiTi,serif;color:var(--blue);overflow-wrap:anywhere}
 .personal-name{font-family:"Kaiti SC",KaiTi,serif;font-size:.85em;letter-spacing:0}
 .hero .dedication{max-width:38cqw;font-size:min(4.7cqw,3.3rem);overflow-wrap:anywhere}
 .hero .dedication.long{font-size:3.2cqw}
 @media(max-width:760px){
   .vignette{width:31%;top:-2%;right:-2%}
-  .scenes{font-size:.8rem;bottom:3%;left:3%;padding:0 2px}
-  .scenes button{gap:4px}
   .hero .dedication{max-width:69cqw;font-size:9.7cqw}
   .hero .dedication.long{font-size:6.3cqw}
-  .daily h1{font-size:7.6cqw}
-  .daily .prompt{width:76%}
-  .daily .lead{padding-bottom:56cqw}
+  .daily .prompt{width:86%}
+  .daily .lead{padding-bottom:48cqw}
+  .daily .prompt-quote{max-width:100%}
+  .daily .prompt-quote blockquote{font-size:clamp(.92rem,4.4cqw,1.12rem)}
   .hero .lead p{letter-spacing:0}
 }
 @media(max-width:360px){
