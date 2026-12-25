@@ -18,11 +18,18 @@ export function ticket(title, art = 'sea') {
   return {id: uid(), title, art, created: today(), appointments: [], entries: []}
 }
 
+function keepOneSample(book) {
+  const idle = t => t.sample && !t.done && !t.appointments.length && !t.entries.length
+  const extras = book.tickets.filter(idle)
+  if (extras.length < 2) return book
+  const drop = new Set(extras.slice(1).map(t => t.id))
+  return {...book, tickets: book.tickets.filter(t => !drop.has(t.id))}
+}
+
 export function emptyBook() {
   return {
     revision: 0, opened: false, received: false, still: false, notes: [],
     tickets: [
-      {...ticket('去山顶等一场日出', 'camp'), sample: true},
       {...ticket('下雨天一起煮碗面', 'soup'), sample: true},
     ],
   }
@@ -36,14 +43,20 @@ const media = v.object({
   data: v.string(),
 })
 const drawing = v.array(v.array(v.tuple([v.number(), v.number()])))
+const timing = v.optional(v.object({
+  date: v.optional(v.string(), ''), start: v.optional(v.string(), ''), end: v.optional(v.string(), ''),
+  rawDate: v.optional(v.string(), ''), rawStart: v.optional(v.string(), ''), rawEnd: v.optional(v.string(), ''),
+  overnight: v.optional(v.boolean(), false), reversed: v.optional(v.boolean(), false),
+  needsDate: v.optional(v.boolean(), false), needsTime: v.optional(v.boolean(), false),
+}))
 const note = v.object({
   id, date: day, text: v.string(), files: v.array(media), strokes: drawing,
-  author: v.picklist(['我', '你']), private: v.boolean(),
+  author: v.picklist(['我', '你']), private: v.boolean(), timing,
 })
 const page = v.object({
   id, title: v.string(), art: v.picklist(['sea', 'soup', 'camp']), created: day,
   appointments: v.array(v.union([day, v.literal('')])), entries: v.array(note), sample: v.optional(v.boolean()),
-  done: v.optional(day), from: v.optional(id),
+  done: v.optional(day), from: v.optional(id), when: timing,
 })
 const annual = v.optional(v.pipe(v.string(), v.check(s => !s || validDay(s))), '')
 const schema = v.object({
@@ -65,7 +78,7 @@ export function load() {
       db = request.result
       const query = db.transaction('books').objectStore('books').get('local')
       query.onerror = () => reject(query.error)
-      query.onsuccess = () => resolve(query.result ?? emptyBook())
+      query.onsuccess = () => resolve(keepOneSample(query.result ?? emptyBook()))
     }
   })
 }

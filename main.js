@@ -1,7 +1,8 @@
 import './style.css'
 import './season.css'
 import {beijing, sceneFor, fragment, cleanText, validDay, personalDays} from './season.js'
-import {celebrate, stopEffects} from './effects.js'
+import {celebrate, stopEffects, ambient, stopAmbient} from './effects.js'
+import {mountPicker} from './time.js'
 import {emptyBook, load, save, today, ticket, uid, backup, restore} from './store.js'
 import {attachments, draw, prepare, record, release, replay} from './media.js'
 import {home, icon, timeline, ticketView, letter, composeGift, dateField, editor, noteBody, settings, installation, chooseScenes, personalize, occasion} from './views.js'
@@ -18,6 +19,7 @@ let cached = false
 let link = fragment()
 let preview = link.preview
 let cover
+let readTiming = () => ({date:'', start:'', end:'', rawDate:'', rawStart:'', rawEnd:'', overnight:false, reversed:false, needsDate:false, needsTime:false})
 
 function personal() {
   return {
@@ -78,12 +80,14 @@ function render() {
   cover = sceneFor(prefs, null, preview)
   document.documentElement.dataset.theme = cover.theme
   document.documentElement.dataset.light = cover.light
-  app.innerHTML = home(replayGift ? {...book, opened: false} : book, tab, cover, prefs.nickname)
+  app.innerHTML = home(replayGift ? {...book, opened: false} : book, tab, cover)
   if (tab === 'time' && filters.length) {
     app.querySelectorAll('.filters input, .filters select').forEach((el, i) => el.value = filters[i])
     filter()
   }
   status()
+  if (tab === 'wish') ambient(cover, app.querySelector('.hero'))
+  else stopAmbient()
 }
 
 function filter() {
@@ -164,7 +168,13 @@ function openEditor(note, linked = false) {
   modal(linked ? '添一句回忆' : '随手记', editor(draft, linked), 'editor')
   editing = {draft, linked, original: note, changed: false}
   draw($('#pad svg'), draft.strokes)
+  if (!linked) bindTiming({date: draft.date, timing: draft.timing, maximum: today()})
   $('#text').focus()
+}
+
+function bindTiming(options) {
+  const root = sheet.querySelector('.timing')
+  readTiming = root ? mountPicker(root, {...options, changed: () => { if (editing) editing.changed = true }}) : readTiming
 }
 
 function hasContent() {
@@ -175,9 +185,9 @@ async function commitDraft(isPrivate) {
   if (stopMic) throw Error('请先结束录音，或取消录音。')
   if (!hasContent()) throw Error('先写一句话，或留下一份附件吧。')
   const {draft, linked} = editing
-  const date = linked ? current().done : $('#date').value
-  if (!date || date > today()) throw Error('请填写今天或更早的日期。')
-  const next = {...draft, text: $('#text').value, date, private: isPrivate}
+  const timing = linked ? null : readTiming()
+  const date = linked ? current().done : (timing.date && timing.date <= today() ? timing.date : today())
+  const next = {...draft, text: $('#text').value, date, private: isPrivate, timing: timing || draft.timing}
   // Closing an edit of a published page must not withdraw that page.
   if (isPrivate && editing.original && !editing.original.private) next.id = uid()
   if (linked && !isPrivate) {
@@ -191,7 +201,9 @@ async function commitDraft(isPrivate) {
   replayGift = false
   close()
   go(isPrivate ? 'drafts' : 'time')
-  toast(isPrivate ? '私稿已存本机，未共享' : '已记入本机时间轴')
+  const pending = timing && (timing.needsDate || timing.needsTime || (timing.rawDate && timing.date !== timing.rawDate) || (!timing.date && timing.rawDate))
+  toast(pending ? (isPrivate ? '私稿已存本机，日期或时间待补' : '已记入本机，日期或时间待补') :
+    (isPrivate ? '私稿已存本机，未共享' : '已记入本机时间轴'))
 }
 
 async function dismiss(pop = false) {
@@ -358,28 +370,35 @@ const actions = {
     close()
   },
   schedule() {
-    modal('约个时间', `<label class="stack">两人选定的日期${dateField(current().appointments.at(-1) || today())}</label>
+    modal('约个时间', `<label class="stack">两人选定的日期${dateField()}</label>
       <label class="confirm"><input type="checkbox" id="both">我们已经当面商量好了</label>
       <div class="actions"><button class="secondary" data-do="undated">先不定</button>
       <button class="primary" data-do="agree">约好了</button></div>`)
+    bindTiming({date: current().appointments.at(-1) || today(), timing: current().when})
   },
   async agree() {
-    if (!$('#both').checked || !$('#date').value) throw Error('请先选择日期，并确认已商量好。')
-    await updateTicket({appointments: [...current().appointments, $('#date').value]})
+    if (!$('#both').checked) throw Error('请先确认已经当面商量好。')
+    const when = readTiming()
+    const date = when.date || ''
+    await updateTicket({appointments: [...current().appointments, date], when})
     showTicket()
+    toast(when.needsDate || when.needsTime ? '约定已留下，日期或时间待补' : date ? '已记下约定' : '已先记下，日期待定')
   },
   async undated() {
     await updateTicket({appointments: [...current().appointments, '']})
     showTicket()
   },
   finish() {
-    modal('我们做到了', `<label class="stack">是哪一天？${dateField(today(), true)}</label>
+    modal('我们做到了', `<label class="stack">是哪一天？${dateField()}</label>
       <button class="primary wide" data-do="stamp">${icon('Stamp')}翻面盖章</button>`)
+    bindTiming({date: today(), maximum: today()})
   },
   async stamp() {
-    const done = $('#date').value
-    if (!done || done > today()) throw Error('实际日期不能晚于今天。')
-    await updateTicket({done})
+    const when = readTiming()
+    if (when.needsDate) throw Error('日期还没写全，原文留在这里，写全后再盖章。')
+    const done = when.date || today()
+    if (done > today()) throw Error('实际日期不能晚于今天。原文还在，请改好再盖章。')
+    await updateTicket({done, when})
     go('time')
     showTicket(true, true)
   },
@@ -516,7 +535,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopMic?.()
     stopEffects()
-  } else refreshClock()
+    stopAmbient()
+  } else {
+    refreshClock()
+    if (tab === 'wish' && cover) ambient(cover, app.querySelector('.hero'))
+  }
 })
 window.addEventListener('hashchange', () => {
   if (!book || sheet.open) return
@@ -543,4 +566,5 @@ try {
   newDay = localStorage.getItem('yantu-opening') !== cover.date
   localStorage.setItem('yantu-opening',cover.date)
 } catch { /* Storage denied: opening remains usable. */ }
+if (tab === 'wish') ambient(cover, app.querySelector('.hero'))
 if (replayGift || newDay || !book.opened) celebrate(cover,personal().nickname)

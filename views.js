@@ -9,7 +9,7 @@ import {stamp, brand} from './art.js'
 import {vignette} from './ornaments.js'
 import {themes, lightNames, displayDay, personalDays} from './season.js'
 import {ink, attachments} from './media.js'
-import {today} from './store.js'
+import {timingPicker, timeLabel} from './time.js'
 
 export const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -20,12 +20,15 @@ const icons = {Settings, LockKeyhole, Tickets, History, PenLine, ArrowRight, Mai
 export const icon = name => createElement(icons[name], {'aria-hidden': true}).outerHTML
 const btn = (action, label, cls = '', more = '') =>
   `<button data-do="${action}" class="${cls}" ${more}>${label}</button>`
-export const dateField = (date, past = false) => `<input type="date" aria-label="日期" id="date" required
-  value="${escape(date)}" ${past ? `max="${today()}"` : ''}>`
+export const dateField = () => timingPicker()
+const appointment = t => {
+  const date = t.done || t.appointments.at(-1) || ''
+  const clock = t.done ? '' : timeLabel(t.when)
+  return `${date ? displayDate(date) : '日期待定'}${clock ? ` · ${clock}` : ''}`
+}
 const samples = t => t.sample ? '<small>示例</small>' : ''
 const displayDate = date => date.replaceAll('-', '.')
 const label = t => t.done ? '已实现' : t.appointments.at(-1) ? '约好了' : '想做'
-const appointment = t => displayDate(t.done || t.appointments.at(-1) || '日期待定')
 const receipt = t => `<span class="seal">沿途 · 已实现<b>${displayDate(t.done)}</b>一起记事本</span>`
 
 function card(t, book) {
@@ -40,16 +43,19 @@ function card(t, book) {
   'ticket', `data-id="${t.id}"`)
 }
 
-function hero({opened, gift, received}, scene, name) {
-  const salutation = name ? `给<span class="personal-name">${escape(name)}</span>的信` : '有封信，给你'
+const drift = `<div class="drift" aria-hidden="true">${Array.from({length:16}, (_, i) =>
+  `<i style="--i:${i};--x:${6+i*6}%;--d:${7+i%5}s;--s:${.55+(i%4)*.18}"></i>`).join('')}</div>`
+
+function hero({opened, gift, received}, scene) {
   return `<section class="hero ${opened ? 'daily' : 'first'}">${coast}
     ${vignette(scene.theme)}
+    ${drift}
     <div class="lead">
     ${opened ? `<h1>今天，想记点什么？</h1>
       <button class="prompt" data-do="write">${icon('PenLine')}写下这一刻… ${icon('ArrowRight')}</button>
       ${btn('letter', `${icon('Bookmark')}${received ? '重读' : '打开'}${gift ? '这封信' : '示例信'}`, 'minor')}` :
-    `<h1 class="${name ? `dedication ${[...name].length > 3 ? 'long' : ''}` : ''}">${salutation}<svg viewBox="0 0 42 40" aria-hidden="true"><path d="M18 36C15 30-6 12 6 7q8-4 13 10C24-5 43 1 37 14Q33 23 18 36Z" fill="none" stroke="#cf6848" stroke-width="3" stroke-linejoin="round"/></svg></h1>
-    <p>想把你随口说的「下次一起」，<br>都找个地方好好放着。</p>
+    `<h1 class="quote">I knew we'd be talking for a long time</h1>
+    <p>我就知道，我们会聊很久。</p>
     <div class="row">${btn('letter', `${icon('Mail')}拆开这封信 ${icon('ArrowRight')}`, 'primary open')}
       ${btn('skip', '跳过', 'minor')}</div>`}
     </div>
@@ -60,14 +66,14 @@ function hero({opened, gift, received}, scene, name) {
   </section>`
 }
 
-export function home(book, tab, scene, name) {
+export function home(book, tab, scene) {
   const wishes = book.tickets.filter(t => !t.done)
   const drafts = book.notes.filter(n => n.private)
   return `<header><div class="brand">${brand}<span>沿途</span><em>一起记事本</em></div>
     <div class="row">${btn('settings', '', 'local', 'id="local"')}
       ${btn('settings', icon('Settings'), 'round', 'aria-label="设置"')}</div>
     </header>
-    <main>${tab === 'wish' ? `${hero(book,scene,name)}
+    <main>${tab === 'wish' ? `${hero(book,scene)}
       <div class="section-heading"><h2>想一起 <small>${wishes.length}</small></h2>
       ${btn('wish', `${icon('Plus')} 添心愿`, 'secondary')}</div>
       <div class="cards">${wishes.map(t => card(t, book)).join('') ||
@@ -128,7 +134,7 @@ export function letter({received, gift}, prefs, scene) {
     me:'今天是我的生日。我想许一个愿：下一次吹蜡烛，你也在身旁。',
   }[scene.theme]
   return `<article class="letter">
-    ${stamp('sea')}${gift ? `<p class="text personal">${escape(gift.message)}</p>` : `<p class="recipient">${escape(nickname || '亲爱的')}：</p>
+    ${stamp('sea')}${gift ? `<p class="text personal">${escape(gift.message)}</p>` : `<p class="recipient">亲爱的：</p>
     ${tailored || greeting ? `<p class="personal">${greeting || '我想把每一个「下次一起」，都好好留在这本书里。'}</p>
     <p class="personal">${met ? `${displayDay(met)}，我第一次见到你。` : ''}${anniversary ? `${displayDay(anniversary)}，是我们的纪念日。` : ''}${her ? `${displayDay(her)}，给你过生日。` : ''}${me ? `${displayDay(me)}，换我来许愿。` : ''}往后的风景，我们一起写，好不好？</p>` : `
     <p>还记得没赶上末班车的那晚吗？我们走到那家通宵面馆，你说，要是这条路一直通到海边就好了。</p>
@@ -161,7 +167,7 @@ export function ticketView(t, back, flipped) {
       <div class="actions">${btn('turn', `${icon('RefreshCw')}翻回正面`, 'secondary')}
       ${btn('again', `${icon('Repeat2')}再来一次`, 'primary')}</div>
       ${btn('undo', '撤销盖章，保留补记', 'minor wide')}` :
-    `<p class="meta">${icon('CalendarDays')}${date ? `约好了 · ${displayDate(date)}` : '日期待定'}</p>
+    `<p class="meta">${icon('CalendarDays')}${date ? `约好了 · ${displayDate(date)}${timeLabel(t.when) ? ` · ${timeLabel(t.when)}` : ''}` : '日期待定'}</p>
       ${t.appointments.length > 1 ? `<p class="hint">之前的约定：${t.appointments.slice(0,-1).map(d => escape(d || '待定')).join('、')}</p>` : ''}
       ${t.done ? btn('turn', `${icon('RefreshCw')}翻到那一天`, 'primary wide') :
       `<div class="actions">${btn('schedule', `${icon('CalendarDays')}${date ? '改期' : '约个时间'}`, 'secondary')}
@@ -173,7 +179,7 @@ export function ticketView(t, back, flipped) {
 
 export function editor(note, linked) {
   return `${linked ? `<p class="hint">以「${note.author}」署名补记 · 仅此浏览器</p>` :
-      `<div class="row">${dateField(note.date, true)}${btn('drafts', '我的私稿', 'minor')}</div>`}
+      `${timingPicker()}${btn('drafts', '我的私稿', 'minor wide')}`}
     <textarea id="text" maxlength="20000" placeholder="写下这一刻…" aria-label="记录内容">${escape(note.text)}</textarea>
     <div class="tools">
       ${btn('attach', `${icon('Images')}附件`)}

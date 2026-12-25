@@ -24,6 +24,8 @@ test('手机和宽屏：车窗依次亮起，入口在动效中可用', async ({
   })
   const lit = await page.locator('.lit').evaluateAll(nodes => nodes.map(n => Number(getComputedStyle(n).opacity)))
   expect(lit[0]).toBeGreaterThan(lit[1])
+  await expect(page.locator('h1')).toContainText("I knew we'd be talking for a long time")
+  await expect(page.locator('.ticket')).toHaveCount(1)
   await click(page, 'letter')
   await expect(page.locator('.letter')).toContainText('亲爱的')
   await click(page, 'close')
@@ -195,6 +197,20 @@ test('手写、图片、合成音视频及模拟麦克风可保存，加密备�
     await expect.poll(() => other.locator(type).evaluate(node=>node.readyState)).toBeGreaterThan(0)
   }
   await other.close()
+})
+
+test('不完整日期仍保存原文，失败时不报成功', async ({page}) => {
+  await click(page, 'skip')
+  await click(page, 'write')
+  await page.fill('#text','先把这句话留下')
+  await page.fill('#date','2026-13-40')
+  await click(page, 'store')
+  await expect(page.locator('#notice')).toContainText('待补')
+  await expect(page.locator('#notice')).not.toContainText('已记入本机时间轴')
+  await click(page, 'read')
+  await click(page, 'edit')
+  await expect(page.locator('#text')).toHaveValue('先把这句话留下')
+  await expect(page.locator('#date')).toHaveValue('2026-13-40')
 })
 
 test('跨窗口冲突不会覆盖草稿，文字仍可复制', async ({page,context})=>{

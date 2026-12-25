@@ -134,15 +134,87 @@ function drawBurst(canvas, scene, mini, lite) {
 }
 
 let stop = () => {}
+let hushAmbient = () => {}
 export const stopEffects = () => stop()
+export const stopAmbient = () => hushAmbient()
 for (const event of ['pointerdown','keydown','wheel','pagehide']) {
   window.addEventListener(event, stopEffects, {passive:true, capture:true})
 }
-reduced.addEventListener('change', stopEffects)
+reduced.addEventListener('change', () => { stopEffects(); hushAmbient() })
+
+function motionOff() {
+  return document.documentElement.classList.contains('still') || reduced.matches || document.hidden
+}
+
+function drawAmbient(canvas, scene, lite) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return () => {}
+  const host = canvas.parentElement
+  const palette = colors[scene.theme] || colors.love
+  const bits = Array.from({length: lite ? 18 : 34}, (_, i) => ({
+    x: Math.random(), y: Math.random(),
+    r: 4 + (i%5), s: .12 + (i%7)*.03,
+    spin: (i%2 ? 1 : -1) * (.4 + (i%5)*.08),
+    color: palette[i%4], kind: i%3,
+  }))
+  let raf, last = 0, alive = true
+  const paint = now => {
+    if (!alive) return
+    raf = requestAnimationFrame(paint)
+    if (last && now-last < (lite ? 32 : 16)) return
+    last = now
+    const w = host.clientWidth || innerWidth
+    const h = host.clientHeight || innerHeight
+    const scale = Math.min(devicePixelRatio, lite ? 1 : 1.5)
+    if (canvas.width !== Math.round(w*scale) || canvas.height !== Math.round(h*scale)) {
+      canvas.width = Math.round(w*scale)
+      canvas.height = Math.round(h*scale)
+    }
+    ctx.setTransform(scale,0,0,scale,0,0)
+    ctx.clearRect(0,0,w,h)
+    const t = now / 1000
+    for (const p of bits) {
+      p.y = (p.y + p.s/h*1.8) % 1.08
+      const x = (p.x + Math.sin(t*p.spin + p.r)*.012) * w
+      const y = p.y * h - 12
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(t*p.spin)
+      ctx.globalAlpha = .55
+      ctx.fillStyle = p.color
+      if (p.kind === 0) ctx.fill(heart)
+      else if (p.kind === 1) ctx.fill(petal)
+      else {
+        ctx.beginPath()
+        ctx.arc(0,0,p.r*.35,0,turn)
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+  }
+  paint(0)
+  return () => { alive = false; cancelAnimationFrame(raf) }
+}
+
+export function ambient(scene, parent) {
+  hushAmbient()
+  if (!parent || motionOff()) return
+  const lite = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 2 || navigator.connection?.saveData
+  const layer = document.createElement('canvas')
+  layer.className = 'ambient'
+  layer.setAttribute('aria-hidden','true')
+  parent.append(layer)
+  const cancel = drawAmbient(layer, scene, lite)
+  hushAmbient = () => {
+    cancel()
+    layer.remove()
+    hushAmbient = () => {}
+  }
+}
 
 export function celebrate(scene, name, parent = document.body) {
   stopEffects()
-  if (document.documentElement.classList.contains('still') || reduced.matches || document.hidden) return
+  if (motionOff()) return
   const mini = scene.kind !== 'home'
   const lite = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 2 || navigator.connection?.saveData
   const layer = document.createElement('div')
@@ -165,7 +237,7 @@ export function celebrate(scene, name, parent = document.body) {
       met:'故事开始的那一天',
       anniversary: name ? `致 ${name} · 我们的纪念日` : '我们的纪念日',
     }[scene.theme]
-    layer.querySelector('span').textContent = line || (name ? `致 ${name}` : '沿途 · 一起记事本')
+    layer.querySelector('span').textContent = line || (name ? `致 ${name}` : "I knew we'd be talking for a long time")
   }
   parent.append(layer)
   const cancel = drawBurst(layer.firstElementChild, scene, mini, lite)
