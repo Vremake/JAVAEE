@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#faf7ee">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="沿途">
+    <meta name="description" content="沿途 · 一起记事本。想一起做的事，和一起走过的日子。">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icon-180.png">
+    <link rel="icon" href="/icon.svg">
+    <link rel="preload" href="/ink.woff2" as="font" type="font/woff2" crossorigin>
+    <title>沿途 · 一起记事本</title>
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+    <dialog id="photo"><button aria-label="关闭照片"><img alt="照片大图"></button></dialog>
+    <div id="notice" role="status"></div>
+    <noscript>沿途需要开启 JavaScript 才能在这台设备上记录。</noscript>
+  </body>
+</html>

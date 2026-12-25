@@ -1,0 +1,7 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+public/icon-*.png
+public/grain.png
+public/font-license.txt
