@@ -17,6 +17,7 @@
   "devDependencies": {
     "@fontsource/ma-shan-zheng": "^5.3.2",
     "@playwright/test": "^1.66.1",
+    "lunar-javascript": "^1.7.9",
     "sharp": "^0.35.6",
     "vite": "^8.4.6"
   }

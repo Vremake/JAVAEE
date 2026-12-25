@@ -25,10 +25,11 @@ test('手机和宽屏：车窗依次亮起，入口在动效中可用', async ({
   const lit = await page.locator('.lit').evaluateAll(nodes => nodes.map(n => Number(getComputedStyle(n).opacity)))
   expect(lit[0]).toBeGreaterThan(lit[1])
   await click(page, 'letter')
-  await expect(page.locator('.letter')).toContainText('小禾')
+  await expect(page.locator('.letter')).toContainText('亲爱的')
   await click(page, 'close')
   await click(page, 'settings')
-  await click(page, 'showGift')
+  await page.locator('#sheet [data-do=showGift]').click()
+  await page.emulateMedia({reducedMotion:'reduce'})
   for (const [width, height] of [[320,640],[390,844],[768,1024],[1400,900]]) {
     await page.setViewportSize({width, height})
     await expect(page.locator('[data-do=letter]')).toBeInViewport()

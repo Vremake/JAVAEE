@@ -1,7 +1,9 @@
-import {readFile, readdir, writeFile} from 'node:fs/promises'
+import {copyFile, readFile, readdir, writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 
+// A new navigation path reaches this release even through the old cache-first worker.
+await copyFile('dist/index.html','dist/gift.html')
 const names = (await readdir('dist', {recursive: true, withFileTypes: true}))
   .filter(item => item.isFile())
   .map(item => `${item.parentPath}/${item.name}`.replace(/^dist/, ''))
@@ -20,6 +22,7 @@ const version = '${cache}'
 const files = ${JSON.stringify(names)}
 self.oninstall = event => event.waitUntil(
   caches.open(version).then(cache => cache.addAll(files.map(url => new Request(url, {cache: 'reload'}))))
+    .then(() => self.skipWaiting())
 )
 self.onactivate = event => event.waitUntil((async () => {
   for (const key of await caches.keys()) {

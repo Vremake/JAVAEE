@@ -2,10 +2,12 @@ import {
   createElement, Settings, LockKeyhole, Tickets, History, PenLine, ArrowRight, Mail,
   Plus, CalendarDays, BookOpen, X, ChevronRight, Images, Mic, PenTool, Undo2,
   Stamp, RefreshCw, Download, Upload, Smartphone, Search, RotateCcw,
-  Repeat2, Feather, WifiOff, Bookmark,
+  Repeat2, Feather, WifiOff, Bookmark, Sparkles, Heart, Snowflake, Flower2, Moon, Waves, Leaf, Star, Sun,
 } from 'lucide'
 import coast from './coast.svg?raw'
-import {stamp, plane, brand} from './art.js'
+import {stamp, brand} from './art.js'
+import {vignette} from './ornaments.js'
+import {themes, lightNames, displayDay, personalDays} from './season.js'
 import {ink, attachments} from './media.js'
 import {today} from './store.js'
 
@@ -14,7 +16,7 @@ export const escape = value => String(value).replaceAll('&', '&amp;').replaceAll
 const icons = {Settings, LockKeyhole, Tickets, History, PenLine, ArrowRight, Mail,
   Plus, CalendarDays, BookOpen, X, ChevronRight, Images, Mic, PenTool, Undo2,
   Stamp, RefreshCw, Download, Upload, Smartphone, Search, RotateCcw,
-  Repeat2, Feather, WifiOff, Bookmark}
+  Repeat2, Feather, WifiOff, Bookmark, Sparkles, Heart, Snowflake, Flower2, Moon, Waves, Leaf, Star, Sun}
 export const icon = name => createElement(icons[name], {'aria-hidden': true}).outerHTML
 const btn = (action, label, cls = '', more = '') =>
   `<button data-do="${action}" class="${cls}" ${more}>${label}</button>`
@@ -38,28 +40,34 @@ function card(t, book) {
   'ticket', `data-id="${t.id}"`)
 }
 
-function hero({opened, gift, received}) {
+function hero({opened, gift, received}, scene, name) {
+  const salutation = name ? `给<span class="personal-name">${escape(name)}</span>的信` : '有封信，给你'
   return `<section class="hero ${opened ? 'daily' : 'first'}">${coast}
+    ${vignette(scene.theme)}
     <div class="lead">
     ${opened ? `<h1>今天，想记点什么？</h1>
       <button class="prompt" data-do="write">${icon('PenLine')}写下这一刻… ${icon('ArrowRight')}</button>
       ${btn('letter', `${icon('Bookmark')}${received ? '重读' : '打开'}${gift ? '这封信' : '示例信'}`, 'minor')}` :
-    `${plane}<h1>有封信，给你<svg viewBox="0 0 42 40" aria-hidden="true"><path d="M18 36C15 30-6 12 6 7q8-4 13 10C24-5 43 1 37 14Q33 23 18 36Z" fill="none" stroke="#cf6848" stroke-width="3" stroke-linejoin="round"/></svg></h1>
+    `<h1 class="${name ? `dedication ${[...name].length > 3 ? 'long' : ''}` : ''}">${salutation}<svg viewBox="0 0 42 40" aria-hidden="true"><path d="M18 36C15 30-6 12 6 7q8-4 13 10C24-5 43 1 37 14Q33 23 18 36Z" fill="none" stroke="#cf6848" stroke-width="3" stroke-linejoin="round"/></svg></h1>
     <p>想把你随口说的「下次一起」，<br>都找个地方好好放着。</p>
     <div class="row">${btn('letter', `${icon('Mail')}拆开这封信 ${icon('ArrowRight')}`, 'primary open')}
       ${btn('skip', '跳过', 'minor')}</div>`}
     </div>
+    <div class="scenes">
+      ${btn('scenes',`${icon('Sparkles')}${scene.label} · 换特效`)}
+      ${btn('showGift',`${icon('RotateCcw')}重播`)}
+    </div>
   </section>`
 }
 
-export function home(book, tab) {
+export function home(book, tab, scene, name) {
   const wishes = book.tickets.filter(t => !t.done)
   const drafts = book.notes.filter(n => n.private)
   return `<header><div class="brand">${brand}<span>沿途</span><em>一起记事本</em></div>
     <div class="row">${btn('settings', '', 'local', 'id="local"')}
       ${btn('settings', icon('Settings'), 'round', 'aria-label="设置"')}</div>
     </header>
-    <main>${tab === 'wish' ? `${hero(book)}
+    <main>${tab === 'wish' ? `${hero(book,scene,name)}
       <div class="section-heading"><h2>想一起 <small>${wishes.length}</small></h2>
       ${btn('wish', `${icon('Plus')} 添心愿`, 'secondary')}</div>
       <div class="cards">${wishes.map(t => card(t, book)).join('') ||
@@ -110,12 +118,23 @@ export function composeGift(gift) {
     ${btn('prepareGift', '封好信，回到开场', 'primary wide')}`
 }
 
-export function letter({received, gift}) {
+export function letter({received, gift}, prefs, scene) {
+  const {nickname, met, anniversary, her, me} = prefs
+  const tailored = personalDays.some(key => prefs[key])
+  const greeting = {
+    met:'还记得第一次见面吗？那天只是寻常的一天，后来却成了故事的第一页。',
+    anniversary:'又到了我们的纪念日。想把这本小书送给你，也把每一个明天留给我们。',
+    her:'生日快乐！今天，第一块蛋糕和最亮的那颗星都给你。',
+    me:'今天是我的生日。我想许一个愿：下一次吹蜡烛，你也在身旁。',
+  }[scene.theme]
   return `<article class="letter">
-    ${stamp('sea')}${gift ? `<p class="text personal">${escape(gift.message)}</p>` : `<p>小禾：</p>
+    ${stamp('sea')}${gift ? `<p class="text personal">${escape(gift.message)}</p>` : `<p class="recipient">${escape(nickname || '亲爱的')}：</p>
+    ${tailored || greeting ? `<p class="personal">${greeting || '我想把每一个「下次一起」，都好好留在这本书里。'}</p>
+    <p class="personal">${met ? `${displayDay(met)}，我第一次见到你。` : ''}${anniversary ? `${displayDay(anniversary)}，是我们的纪念日。` : ''}${her ? `${displayDay(her)}，给你过生日。` : ''}${me ? `${displayDay(me)}，换我来许愿。` : ''}往后的风景，我们一起写，好不好？</p>` : `
     <p>还记得没赶上末班车的那晚吗？我们走到那家通宵面馆，你说，要是这条路一直通到海边就好了。</p>
-    <p>后来我查了查，还真有一班慢车。我把第一张票夹在这里。下一张，换你来写，好不好？</p>`}
+    <p>后来我查了查，还真有一班慢车。我把第一张票夹在这里。下一张，换你来写，好不好？</p>`}`}
   </article>
+  ${!gift && (nickname || tailored) ? btn('personalize', '编辑称呼和日期 · 存到这台设备', 'minor wide') : ''}
   ${received ? btn('close', '收好信', 'primary wide') :
     `<label class="stack">双人票 · 可以改成你的心愿<input id="gift" maxlength="80" value="${escape(gift?.title || '坐一趟慢车去看海')}"></label>
     ${btn('receive', `${icon('Tickets')}收下这张票`, 'primary wide')}`}`
@@ -173,6 +192,8 @@ export function editor(note, linked) {
 export function settings(book, cached) {
   return `<p class="hint">本机版 · 不上传，不跨设备同步。任何能访问此浏览器的人都能看到记录和私稿。浏览器存储未单独加密，清理网站数据可能丢失记录，请定期另存备份。</p>
     <p class="meta">${icon('WifiOff')}${cached ? '已缓存应用，可离线回访' : '离线缓存尚未就绪'}</p>
+    ${btn('personalize', `${icon('Heart')}称呼与特别的日子 ${icon('ChevronRight')}`, 'option')}
+    ${btn('scenes', `${icon('Sparkles')}节日特效 ${icon('ChevronRight')}`, 'option')}
     ${btn('install', `${icon('Smartphone')}添加到主屏幕 ${icon('ChevronRight')}`, 'option')}
     ${btn('compose', `${icon('PenLine')}${book.gift ? '重新写信' : '准备一封信'} ${icon('ChevronRight')}`, 'option')}
     ${btn('showGift', `${icon('Mail')}重看拆信开场 ${icon('ChevronRight')}`, 'option')}
@@ -180,6 +201,45 @@ export function settings(book, cached) {
     ${btn('export', `${icon('Download')}导出加密备份 ${icon('ChevronRight')}`, 'option')}
     ${btn('import', `${icon('Upload')}从备份恢复 ${icon('ChevronRight')}`, 'option')}
     <p class="hint">预置信件和初始票是虚构示例。共同使用前，请先用示例验证备份与恢复。暂无账号隔离、邀请或在线配对。</p>`
+}
+
+const sceneIcons = {
+  met:'Tickets', her:'Flower2', me:'Star',
+  love:'Flower2', spring:'Sparkles', anniversary:'Heart', moon:'Moon', gold:'Sun',
+  stars:'Star', leaves:'Leaf', river:'Waves', snow:'Snowflake',
+}
+
+export function chooseScenes(scene) {
+  return `<p class="hint">北京时间 · ${scene.date} · ${lightNames[scene.light]}。预览只改变本次开场，不改记录日期。</p>
+    <div class="choices">${btn('preview', `跟随今天 · ${scene.label}`, 'auto')}
+      ${Object.entries(themes).map(([id,[label]]) =>
+        btn('preview', `${icon(sceneIcons[id])}${label}`, '', `data-theme="${id}"`)).join('')}
+    </div>
+    ${btn('personalize', `${icon('Heart')}设置称呼和日期 ${icon('ChevronRight')}`, 'option')}
+    <p class="hint">你们的日子优先于节日。时间轴里的页面按记录日期与类型变换特效。</p>`
+}
+
+export function personalize(prefs) {
+  const options = (n, unit, selected) => Array.from({length:n}, (_, i) => {
+    const value = String(i+1).padStart(2,'0')
+    return `<option value="${value}" ${value === selected ? 'selected' : ''}>${i+1} ${unit}</option>`
+  }).join('')
+  return `<label class="stack">怎么称呼对方？<input id="nickname" value="${escape(prefs.nickname)}" placeholder="亲爱的" maxlength="8"></label>
+    ${personalDays.map(key => {
+      const [month, day] = prefs[key].split('-')
+      const label = themes[key][0]
+      return `<div class="annual"><span>${label}</span>
+        <select id="${key}Month" aria-label="${label}月份"><option value="">月</option>${options(12,'月',month)}</select>
+        <select id="${key}Day" aria-label="${label}日期"><option value="">日</option>${options(31,'日',day)}</select>
+        ${btn('clearDate','清空','minor',`aria-label="清空${label}"`)}</div>`
+    }).join('')}
+    <p class="hint">每年公历 · 北京时间。2 月 29 日只在闰年庆祝。仅存此浏览器，不会自动生成日志或改动你写的信。</p>
+    ${btn('savePersonal', '保存并看看今天', 'primary wide')}`
+}
+
+export function occasion(scene) {
+  const type = {letter:'随手记', photo:'光影', sound:'原声', ink:'笔迹', wish:'心愿', memory:'回忆'}
+  return `<div class="occasion">${icon(sceneIcons[scene.theme])}${scene.label} · ${type[scene.kind]}</div>`
 }
 
 export function installation(canPrompt) {

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import {beijing, validDay} from './season.js'
 
 export const uid = () => {
   if (crypto.randomUUID) return crypto.randomUUID()
@@ -10,8 +11,7 @@ export const uid = () => {
     byte.toString(16).padStart(2, '0')).join('')
 }
 export function today() {
-  const now = new Date()
-  return new Date(+now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  return beijing().date
 }
 
 export function ticket(title, art = 'sea') {
@@ -45,8 +45,11 @@ const page = v.object({
   appointments: v.array(v.union([day, v.literal('')])), entries: v.array(note), sample: v.optional(v.boolean()),
   done: v.optional(day), from: v.optional(id),
 })
+const annual = v.optional(v.pipe(v.string(), v.check(s => !s || validDay(s))), '')
 const schema = v.object({
   opened: v.boolean(), received: v.boolean(), still: v.boolean(),
+  nickname: v.optional(v.string(), ''),
+  met: annual, anniversary: annual, her: annual, me: annual,
   gift: v.optional(v.nullable(v.object({message: v.string(), title: v.string()})), null),
   prompted: v.optional(v.boolean(), false),
   notes: v.array(note), tickets: v.array(page),

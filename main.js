@@ -1,7 +1,10 @@
 import './style.css'
+import './season.css'
+import {beijing, sceneFor, fragment, cleanText, validDay, personalDays} from './season.js'
+import {celebrate, stopEffects} from './effects.js'
 import {emptyBook, load, save, today, ticket, uid, backup, restore} from './store.js'
 import {attachments, draw, prepare, record, release, replay} from './media.js'
-import {home, icon, timeline, ticketView, letter, composeGift, dateField, editor, noteBody, settings, installation} from './views.js'
+import {home, icon, timeline, ticketView, letter, composeGift, dateField, editor, noteBody, settings, installation, chooseScenes, personalize, occasion} from './views.js'
 
 const $ = selector => document.querySelector(selector)
 const app = $('#app')
@@ -12,14 +15,45 @@ let tab = 'wish'
 let replayGift = false
 let restored = false
 let cached = false
+let link = fragment()
+let preview = link.preview
+let cover
+
+function personal() {
+  return {
+    nickname: link.name || cleanText(book.nickname),
+    ...Object.fromEntries(personalDays.map(key => [key, link[key] || book[key] || ''])),
+  }
+}
+
+function replayOpening() {
+  close()
+  replayGift = true
+  go('wish')
+  celebrate(cover, personal().nickname)
+}
+
+function presentEntry(entry, title, html) {
+  const scene = sceneFor(personal(), entry)
+  modal(title, occasion(scene) + html)
+  sheet.dataset.theme = scene.theme
+  sheet.dataset.kind = scene.kind
+  celebrate(scene, '', sheet)
+}
 
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault()
   installEvent = e
 })
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const checkOffline = async () => {
+    // A still-active older worker may be "ready" before this release has finished caching.
+    const script = $('script[type=module]').src
+    cached = !!(await caches.match(script)) && !!(await caches.match('/gift.html'))
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', () => checkOffline().catch(() => { cached = false }))
   navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)
-    .then(() => { cached = true }).catch(() => { cached = false })
+    .then(checkOffline).catch(() => { cached = false })
 }
 
 function toast(message) {
@@ -40,7 +74,11 @@ window.addEventListener('offline', status)
 function render() {
   const filters = [...app.querySelectorAll('.filters input, .filters select')].map(el => el.value)
   document.documentElement.classList.toggle('still', book.still)
-  app.innerHTML = home(replayGift ? {...book, opened: false} : book, tab)
+  const prefs = personal()
+  cover = sceneFor(prefs, null, preview)
+  document.documentElement.dataset.theme = cover.theme
+  document.documentElement.dataset.light = cover.light
+  app.innerHTML = home(replayGift ? {...book, opened: false} : book, tab, cover, prefs.nickname)
   if (tab === 'time' && filters.length) {
     app.querySelectorAll('.filters input, .filters select').forEach((el, i) => el.value = filters[i])
     filter()
@@ -59,7 +97,10 @@ async function persist(changes) {
 }
 
 function modal(title, html, cls = '') {
+  stopEffects()
   releaseOldEditor()
+  delete sheet.dataset.theme
+  delete sheet.dataset.kind
   sheet.className = cls
   sheet.innerHTML = `<div class="sheet-head"><h2 id="sheetTitle">${title}</h2>
     <button class="round" data-do="close" aria-label="关闭">${icon('X')}</button></div>
@@ -99,7 +140,7 @@ function showTicket(reverse = !!current()?.done, flip = false) {
   if (!t) return toast('原票已移除')
   back = reverse
   release()
-  modal(reverse ? '那天的回忆' : '双人票', ticketView(t, reverse, flip))
+  presentEntry(t, reverse ? '那天的回忆' : '双人票', ticketView(t, reverse, flip))
   if (t.done) {
     const face = $('.face')
     face.onpointerdown = event => {
@@ -235,12 +276,36 @@ const actions = {
   },
   async skip() {
     replayGift = false
+    stopEffects()
     await persist({opened: true})
   },
-  showGift() {
-    close()
-    replayGift = true
-    go('wish')
+  showGift: replayOpening,
+  scenes: () => modal('换一场风景', chooseScenes(sceneFor(personal()))),
+  preview(button) {
+    preview = button.dataset.theme || ''
+    replayOpening()
+    if (book.still || matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      toast('已减少动态效果，显示静态封面')
+    }
+  },
+  personalize: () => modal('称呼与特别的日子', personalize(personal())),
+  clearDate(button) {
+    button.parentElement.querySelectorAll('select').forEach(el => el.value = '')
+  },
+  async savePersonal() {
+    const dates = {}
+    for (const key of personalDays) {
+      const month = $(`#${key}Month`).value, day = $(`#${key}Day`).value
+      const value = month || day ? `${month}-${day}` : ''
+      if (value && !validDay(value)) throw Error('请选择有效的月和日，或点清空。')
+      dates[key] = value
+    }
+    await persist({nickname:cleanText($('#nickname').value), ...dates})
+    link = {}
+    preview = ''
+    // Drop obsolete prefill after returning from the dialog's history entry.
+    window.addEventListener('popstate', () => history.replaceState(null, '', location.pathname), {once:true})
+    replayOpening()
   },
   compose: () => modal('准备一封信', composeGift(book.gift)),
   async prepareGift() {
@@ -249,12 +314,11 @@ const actions = {
     if (!message || !title) throw Error('请写下信件和心愿。')
     if (book.gift && !confirm('替换已写好的信？已收下的票会保留。')) return
     await persist({gift: {message, title}, received:false, opened:false})
-    close()
-    go('wish')
+    replayOpening()
   },
   async letter() {
     replayGift = false
-    modal(book.gift ? '给你的一封信' : '给你的一封信 · 示例', letter(book), 'envelope')
+    modal(book.gift ? '给你的一封信' : '给你的一封信 · 示例', letter(book,personal(),cover), 'envelope')
     if (!book.opened) book = await save({...book, opened: true})
   },
   async receive() {
@@ -337,7 +401,7 @@ const actions = {
   read(button) {
     const note = book.notes.find(n => n.id === button.dataset.id)
     if (note.private) return openEditor(note)
-    modal(note.date, noteBody(note) + `<button class="secondary wide" data-do="edit" data-id="${note.id}">编辑记录</button>`)
+    presentEntry(note, note.date, noteBody(note) + `<button class="secondary wide" data-do="edit" data-id="${note.id}">编辑记录</button>`)
   },
   edit: button => openEditor(book.notes.find(n => n.id === button.dataset.id)),
   draft: () => commitDraft(true),
@@ -443,9 +507,24 @@ window.onpopstate = async () => {
   await run(() => dismiss(true))
   if (sheet.open) history.pushState({sheet: true}, '')
 }
+function refreshClock() {
+  if (!book || sheet.open || document.hidden) return
+  const clock = beijing()
+  if (clock.date !== cover.date || clock.light !== cover.light) render()
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopMic?.()
+  if (document.hidden) {
+    stopMic?.()
+    stopEffects()
+  } else refreshClock()
 })
+window.addEventListener('hashchange', () => {
+  if (!book || sheet.open) return
+  link = fragment()
+  preview = link.preview
+  replayOpening()
+})
+setInterval(refreshClock,60000)
 window.addEventListener('pagehide', () => stopMic?.())
 
 if (history.state?.sheet) history.replaceState(null, '')
@@ -455,6 +534,13 @@ try {
 } catch {
   book = emptyBook()
 }
+replayGift = !!(link.name || preview || personalDays.some(key => link[key]))
 render()
 if (!restored) toast('本机存储不可用，暂时不能保存。')
 performance.mark('yantu-ready')
+let newDay = true
+try {
+  newDay = localStorage.getItem('yantu-opening') !== cover.date
+  localStorage.setItem('yantu-opening',cover.date)
+} catch { /* Storage denied: opening remains usable. */ }
+if (replayGift || newDay || !book.opened) celebrate(cover,personal().nickname)

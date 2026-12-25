@@ -1,0 +1,122 @@
+/* The printed cover keeps its own palette when motion is turned off. */
+:root,[data-theme] {
+  --paper:#fff6ef;
+  --blue:#ad4056;
+  --ink:#532f40;
+  --muted:#765d60;
+  --wash:#ffe1d9;
+  --deep:#942c55;
+  --glow:#ffada8;
+  --border:#d7b4aa;
+}
+[data-light=morning]{--sky:#ffbaa2;--horizon:#ffe2c9;--wash:#ffe3cc}
+[data-light=day]{--sky:#9bcced;--horizon:#ffdfd4}
+[data-light=dusk]{--sky:#d888ac;--horizon:#ffb18e;--wash:#ffddc2;--glow:#fe956d}
+[data-light=night]{--sky:#35335f;--horizon:#ac8abb;--wash:#f4deed;--deep:#402052;--glow:#c080c0}
+[data-theme=spring],[data-theme=gold] {
+  --paper:#fff4df;--ink:#68251d;--blue:#b32825;--muted:#865046;--border:#d99872;
+  --sky:#c93332;--horizon:#ff9e69;--wash:#ffd6a1;--deep:#79051b;--glow:#ed531e
+}
+[data-theme=anniversary]{--sky:#d07494;--horizon:#ffc490;--deep:#801644;--glow:#ff9692;--blue:#a0244a}
+[data-theme=met]{--sky:#f29984;--horizon:#ffe1a1;--deep:#ad4139;--glow:#ffb583}
+[data-theme=her]{--sky:#ff87b2;--horizon:#ffe3ba;--deep:#911855;--glow:#f779b8}
+[data-theme=me]{--sky:#4580af;--horizon:#e7ccbf;--deep:#163052;--glow:#549ecd;--ink:#233458;--blue:#275480;--wash:#e0edfa;--border:#a3b3cd}
+[data-theme=moon],[data-theme=stars],[data-theme=snow]{
+  --paper:#fcf5fe;--ink:#39305e;--blue:#65477d;--muted:#6b5c7f;--border:#bdb4d0;
+  --sky:#353572;--horizon:#b597d6;--wash:#eadffa;--deep:#251643;--glow:#9169b8
+}
+[data-theme=snow]{--sky:#6985af;--horizon:#bee2f9;--glow:#82b8ff;--wash:#e1eeff}
+[data-theme=river],[data-theme=leaves]{
+  --paper:#f8f8eb;--ink:#284238;--blue:#307162;--muted:#556d62;--border:#a7c2ad;
+  --sky:#79b79d;--horizon:#fff1bf;--wash:#eaf2cb;--deep:#11403e;--glow:#72c999
+}
+#sky stop:first-child{stop-color:var(--sky)}
+#sky stop:nth-child(2){stop-color:var(--horizon)}
+#haze stop:first-child{stop-color:var(--paper)}
+#haze stop:nth-child(2){stop-color:var(--wash)}
+.brand svg{color:var(--blue)}
+.secondary{border-color:var(--border)}
+.hero{background:linear-gradient(118deg,var(--paper),var(--wash) 55%,var(--sky));box-shadow:0 8px 24px #80433012}
+.hero .lead p{color:var(--ink)}
+.vignette{position:absolute;top:-4%;right:0;width:17%;pointer-events:none}
+.lead .minor{color:var(--ink)}
+.scenes{
+  position:absolute;bottom:4%;left:5%;display:flex;align-items:center;padding:0 5px;
+  font-size:.86rem;border-radius:24px;background:#fffaf0ed;box-shadow:0 2px 6px #38291f26;
+  color:var(--ink);border:1px solid #fff9e4db
+}
+.scenes button{position:relative;z-index:1}
+.scenes svg{width:17px;height:17px}
+.scenes button+button::before{content:"";height:14px;border-left:1px solid var(--border);margin-right:5px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.choices button{color:var(--ink);border:1px solid var(--border);border-radius:14px;background:linear-gradient(120deg,var(--paper),var(--wash));min-height:58px;font-size:.95rem;gap:6px}
+.choices .auto{grid-column:1/-1;background:var(--blue);color:white}
+.choices svg{width:18px;height:18px}
+.occasion{font-size:.85rem;color:var(--blue);background:var(--wash);display:flex;align-items:center;justify-content:center;border-radius:12px;gap:8px;margin:2px 0 12px;min-height:38px}
+.occasion svg{width:18px;height:18px}
+.annual{display:grid;grid-template-columns:5em 1fr 1fr auto;gap:6px;align-items:center;margin:10px 0}
+.annual select{padding:8px 3px}
+.annual button{padding:0}
+.annual span{font-size:.9rem}
+.recipient{font:600 .86em/1.4 "Kaiti SC",KaiTi,serif;color:var(--blue);overflow-wrap:anywhere}
+.personal-name{font-family:"Kaiti SC",KaiTi,serif;font-size:.85em;letter-spacing:0}
+.hero .dedication{max-width:38cqw;font-size:min(4.7cqw,3.3rem);overflow-wrap:anywhere}
+.hero .dedication.long{font-size:3.2cqw}
+@media(max-width:760px){
+  .vignette{width:31%;top:-2%;right:-2%}
+  .scenes{font-size:.8rem;bottom:3%;left:3%;padding:0 2px}
+  .scenes button{gap:4px}
+  .hero .dedication{max-width:69cqw;font-size:9.7cqw}
+  .hero .dedication.long{font-size:6.3cqw}
+  .daily h1{font-size:7.6cqw}
+  .daily .prompt{width:76%}
+  .daily .lead{padding-bottom:56cqw}
+  .hero .lead p{letter-spacing:0}
+}
+@media(max-width:360px){
+  .hero .lead p{font-size:.84rem}
+  .vignette{width:30%}
+}
+@media (hover:hover){button.primary:hover,.write:hover span{background:var(--ink)}}
+
+/* No hit surface: a tap on the opening frame reaches the actual app underneath. */
+.burst{
+  position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden;
+  display:grid;place-items:center;isolation:isolate
+}
+.burst:not(.small)::before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse closest-side at 50% 42%,var(--glow),var(--deep) 150%);
+  mask-image:linear-gradient(#000 0%,#000 76%,transparent 95%);
+  animation:veil 2.45s both
+}
+.burst canvas,.hanging{width:100%;height:100%;position:absolute;inset:0}
+.hanging{transform-origin:50% 0;animation:canopy 2.4s both}
+.burst[data-light=morning]::before{background:radial-gradient(ellipse at 48% 42%,#ffdaa2,var(--glow) 33%,var(--deep) 70%)}
+.burst[data-light=dusk]::before{background:radial-gradient(ellipse at 40% 62%,#ff9466,var(--deep) 70%)}
+.burst[data-light=night]::before{background:radial-gradient(ellipse at 52% 42%,var(--deep),#1c1038 88%)}
+.rush{
+  position:relative;text-align:center;width:min(80vmin,560px);
+  color:#fff3c5;text-shadow:0 3px 1px #83203982,0 0 18px #ffe09570;
+  animation:rush 2.23s both;transform-origin:center 40%
+}
+.rush .token{display:block;width:100%;filter:drop-shadow(0 10px 10px #49112540)}
+.rush strong{display:block;font:400 min(12vmin,84px)/1.25 Ink,serif;letter-spacing:.06em;white-space:nowrap}
+.rush span{display:block;margin-top:8px;font-size:min(4.4vmin,23px);font-weight:600;letter-spacing:.28em}
+.burst.lite .token{filter:none}
+.burst.lite .rush{animation-duration:1.85s}
+.burst.lite::before{animation-duration:2.05s!important}
+@keyframes veil{0%{opacity:.72}17%,50%{opacity:.98}86%,100%{opacity:0}}
+@keyframes canopy{
+  0%{transform:scale(.6) translateY(-9%)}23%{transform:scale(1.12) rotate(-2deg)}
+  50%{transform:scale(1)}90%,100%{transform:scale(1.85) translateY(-10%);opacity:0}
+}
+@keyframes rush{
+  0%{transform:perspective(640px) translateZ(-650px) rotate(-20deg) rotateX(18deg)}
+  20%{transform:perspective(640px) translateZ(48px) rotate(4deg)}
+  34%{transform:perspective(640px) translateZ(-16px) rotate(-2deg)}
+  61%{transform:perspective(640px) translateZ(0) rotate(0);opacity:1}
+  78%{opacity:.9}
+  98%,100%{transform:perspective(640px) translateZ(526px) rotate(12deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.burst{display:none}}

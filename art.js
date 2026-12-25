@@ -40,13 +40,6 @@ export function stamp(art) {
   </svg>`
 }
 
-export const plane = `<svg class="flight" viewBox="0 0 190 86" fill="none" aria-hidden="true">
- <path d="M1 66q39 19 68-4c33-27-5-41-8-22S91 85 143 34" stroke="#467081" stroke-width="1.6" stroke-dasharray="5 6"/>
- <g stroke="#255667" stroke-width="2" stroke-linejoin="round">
- <path d="M127 16 183 3l-15 40-18-15-8 7 2-13z" fill="#fff9e5"/>
- <path d="m144 22 39-19-33 25-8 7z" fill="#9dc3cd"/>
- </g></svg>`
-
 export const brand = `<svg aria-hidden="true" viewBox="0 0 48 48" stroke-width="2.2" stroke="currentColor" fill="none" stroke-linecap="round">
  <rect x="8" y="4" width="32" height="33" rx="8" fill="#fff4cd"/>
  <path d="M9 26h30v6q0 5-6 5H15q-6 0-6-5z" fill="#21617a"/>
